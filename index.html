@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galaxy A — AI FGI Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #1E2761;
+  --blue: #2E5DA6;
+  --teal: #0D9488;
+  --mint: #5EEAD4;
+  --white: #FFFFFF;
+  --gray-50: #F8FAFC;
+  --gray-100: #F1F5F9;
+  --gray-200: #E2E8F0;
+  --gray-400: #94A3B8;
+  --gray-600: #475569;
+  --gray-900: #0F172A;
+  --green: #16A34A;
+  --amber: #D97706;
+  --red: #DC2626;
+  --indigo: #6366F1;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: #0A0F1E;
+  color: var(--white);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── PASSWORD SCREEN ── */
+#pw-screen {
+  position: fixed; inset: 0; z-index: 100;
+  background: #0A0F1E;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 0;
+}
+.pw-bg {
+  position: absolute; inset: 0; overflow: hidden;
+}
+.pw-bg::before {
+  content: '';
+  position: absolute;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(13,148,136,0.15) 0%, transparent 70%);
+  top: -100px; left: -100px;
+  animation: pulse 4s ease-in-out infinite;
+}
+.pw-bg::after {
+  content: '';
+  position: absolute;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(46,93,166,0.2) 0%, transparent 70%);
+  bottom: -50px; right: -50px;
+  animation: pulse 4s ease-in-out infinite reverse;
+}
+@keyframes pulse { 0%,100%{transform:scale(1);opacity:.6} 50%{transform:scale(1.1);opacity:1} }
+
+.pw-card {
+  position: relative; z-index: 1;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 20px;
+  padding: 48px 40px;
+  width: 100%; max-width: 400px;
+  text-align: center;
+  backdrop-filter: blur(20px);
+}
+.pw-logo {
+  width: 56px; height: 56px;
+  background: linear-gradient(135deg, var(--teal), var(--blue));
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 20px;
+  font-size: 22px;
+}
+.pw-title { font-size: 22px; font-weight: 600; color: var(--white); margin-bottom: 6px; }
+.pw-sub { font-size: 13px; color: var(--gray-400); margin-bottom: 32px; line-height: 1.5; }
+.pw-label { font-size: 11px; font-weight: 500; color: var(--gray-400); text-align: left; margin-bottom: 8px; letter-spacing: .05em; text-transform: uppercase; }
+.pw-input-wrap { position: relative; margin-bottom: 16px; }
+.pw-input {
+  width: 100%; padding: 14px 16px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 10px;
+  color: var(--white);
+  font-size: 16px; font-family: 'DM Mono', monospace;
+  letter-spacing: .1em;
+  outline: none; transition: border-color .2s;
+}
+.pw-input:focus { border-color: var(--teal); }
+.pw-input::placeholder { color: var(--gray-400); letter-spacing: 0; font-family: 'DM Sans', sans-serif; font-size: 14px; }
+.pw-btn {
+  width: 100%; padding: 14px;
+  background: linear-gradient(135deg, var(--teal), var(--blue));
+  border: none; border-radius: 10px;
+  color: var(--white); font-size: 15px; font-weight: 600;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer; transition: opacity .2s, transform .1s;
+}
+.pw-btn:hover { opacity: .9; }
+.pw-btn:active { transform: scale(.98); }
+.pw-error {
+  margin-top: 12px; font-size: 13px; color: #F87171;
+  display: none;
+}
+.pw-error.show { display: block; }
+.pw-footer { margin-top: 24px; font-size: 11px; color: var(--gray-600); }
+
+/* ── MAIN APP ── */
+#app { display: none; min-height: 100vh; }
+#app.show { display: block; }
+
+.topbar {
+  background: rgba(30,39,97,0.8);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  padding: 0 24px;
+  height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+.tb-left { display: flex; align-items: center; gap: 12px; }
+.tb-logo {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--teal), var(--blue));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+.tb-title { font-size: 14px; font-weight: 600; color: var(--white); }
+.tb-sub { font-size: 11px; color: var(--gray-400); }
+.tb-badge {
+  background: rgba(13,148,136,0.2);
+  border: 1px solid rgba(13,148,136,0.4);
+  color: var(--mint);
+  font-size: 10px; font-weight: 600;
+  padding: 3px 10px; border-radius: 20px;
+  letter-spacing: .05em;
+}
+
+.main { max-width: 900px; margin: 0 auto; padding: 32px 24px; }
+
+/* PHASE BAR */
+.phase-bar {
+  display: flex; align-items: center;
+  gap: 0; margin-bottom: 32px;
+}
+.ph-item { flex: 1; display: flex; flex-direction: column; align-items: center; position: relative; }
+.ph-item::after {
+  content: '';
+  position: absolute;
+  top: 16px; left: 50%; width: 100%;
+  height: 1px; background: rgba(255,255,255,0.1);
+  z-index: 0;
+}
+.ph-item:last-child::after { display: none; }
+.ph-dot {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600;
+  position: relative; z-index: 1;
+  transition: all .3s;
+}
+.ph-dot.idle { background: rgba(255,255,255,0.08); color: var(--gray-400); border: 1px solid rgba(255,255,255,0.1); }
+.ph-dot.active { background: linear-gradient(135deg, var(--teal), var(--blue)); color: var(--white); box-shadow: 0 0 20px rgba(13,148,136,0.4); }
+.ph-dot.done { background: rgba(13,148,136,0.2); color: var(--mint); border: 1px solid rgba(13,148,136,0.4); }
+.ph-label { font-size: 11px; color: var(--gray-400); margin-top: 6px; }
+
+/* PANELS */
+.panel {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 16px;
+}
+.panel-title {
+  font-size: 13px; font-weight: 600; color: var(--white);
+  margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+.panel-title::before {
+  content: '';
+  width: 3px; height: 16px;
+  background: linear-gradient(to bottom, var(--teal), var(--blue));
+  border-radius: 2px;
+}
+
+/* COUNTRY GRID */
+.country-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+.cc {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 12px 8px;
+  cursor: pointer;
+  text-align: center;
+  transition: all .2s;
+  position: relative;
+  overflow: hidden;
+}
+.cc::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(13,148,136,0.1), rgba(46,93,166,0.1));
+  opacity: 0; transition: opacity .2s;
+}
+.cc:hover::before { opacity: 1; }
+.cc:hover { border-color: rgba(13,148,136,0.4); }
+.cc.on {
+  border-color: var(--teal);
+  background: rgba(13,148,136,0.1);
+}
+.cc.on::before { opacity: 1; }
+.cc-check {
+  position: absolute; top: 6px; right: 6px;
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--teal);
+  display: none; align-items: center; justify-content: center;
+}
+.cc.on .cc-check { display: flex; }
+.cc-flag { font-size: 22px; margin-bottom: 5px; }
+.cc-name { font-size: 11px; font-weight: 600; color: var(--white); }
+.cc-sub { font-size: 10px; color: var(--gray-400); margin-top: 2px; line-height: 1.3; }
+.cc-tier {
+  font-size: 9px; padding: 2px 6px; border-radius: 3px;
+  display: inline-block; margin-top: 5px; font-weight: 500;
+}
+.t1 { background: rgba(22,163,74,0.2); color: #4ADE80; border: 1px solid rgba(22,163,74,0.3); }
+.t2 { background: rgba(217,119,6,0.2); color: #FCD34D; border: 1px solid rgba(217,119,6,0.3); }
+.t3 { background: rgba(220,38,38,0.2); color: #FCA5A5; border: 1px solid rgba(220,38,38,0.3); }
+
+.run-btn {
+  width: 100%; padding: 14px;
+  background: linear-gradient(135deg, var(--teal), var(--blue));
+  border: none; border-radius: 12px;
+  color: var(--white); font-size: 14px; font-weight: 600;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer; transition: opacity .2s, transform .1s;
+  margin-top: 8px;
+}
+.run-btn:hover:not(:disabled) { opacity: .9; }
+.run-btn:active:not(:disabled) { transform: scale(.99); }
+.run-btn:disabled { opacity: .3; cursor: not-allowed; }
+
+/* SESSIONS */
+.sessions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sc {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px; overflow: hidden;
+}
+.sc-head {
+  padding: 12px 14px;
+  display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.sc-name { font-size: 13px; font-weight: 600; color: var(--white); }
+.sc-age { font-size: 10px; color: var(--gray-400); margin-top: 1px; }
+.sc-status { font-size: 10px; padding: 3px 9px; border-radius: 10px; font-weight: 500; }
+.st-wait { background: rgba(255,255,255,0.06); color: var(--gray-400); }
+.st-run { background: rgba(99,102,241,0.2); color: #A5B4FC; border: 1px solid rgba(99,102,241,0.3); }
+.st-done { background: rgba(13,148,136,0.2); color: var(--mint); border: 1px solid rgba(13,148,136,0.3); }
+.sc-body { padding: 12px 14px; }
+.chat-mini {
+  height: 150px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px;
+  margin-bottom: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.1) transparent;
+}
+.cm { font-size: 11px; line-height: 1.4; padding: 6px 9px; border-radius: 8px; max-width: 88%; }
+.cm-q { background: rgba(255,255,255,0.07); color: var(--gray-400); align-self: flex-start; }
+.cm-a { background: rgba(13,148,136,0.15); color: #A7F3D0; align-self: flex-end; border: 1px solid rgba(13,148,136,0.2); }
+.cm-sender { font-size: 9px; color: rgba(255,255,255,0.3); margin-bottom: 2px; }
+.typing-dots {
+  display: inline-flex; gap: 3px;
+  padding: 6px 9px; background: rgba(255,255,255,0.07);
+  border-radius: 8px; align-self: flex-start;
+}
+.typing-dots span {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--gray-400);
+  animation: td .8s infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: .15s; }
+.typing-dots span:nth-child(3) { animation-delay: .3s; }
+@keyframes td { 0%,100%{opacity:.3} 50%{opacity:1} }
+.sc-scores { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.score-chip {
+  background: rgba(255,255,255,0.05);
+  border-radius: 8px; padding: 6px 8px; text-align: center;
+}
+.sc-slbl { font-size: 9px; color: var(--gray-400); margin-bottom: 2px; }
+.sc-sval { font-size: 14px; font-weight: 600; color: var(--white); }
+
+/* PROGRESS */
+.prog-wrap { margin-bottom: 20px; }
+.prog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.prog-label { font-size: 13px; font-weight: 500; color: var(--white); }
+.prog-count { font-size: 12px; color: var(--gray-400); }
+.prog-bar { height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+.prog-fill { height: 100%; background: linear-gradient(90deg, var(--teal), var(--blue)); border-radius: 2px; transition: width .5s; }
+
+/* REPORT */
+.report-header {
+  background: linear-gradient(135deg, rgba(30,39,97,0.8), rgba(13,148,136,0.1));
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px; padding: 20px 24px;
+  margin-bottom: 20px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.rh-title { font-size: 18px; font-weight: 700; color: var(--white); }
+.rh-sub { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+.rh-date { font-size: 11px; color: var(--gray-400); text-align: right; }
+
+.kpi-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 20px; }
+.kpi {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px; padding: 14px 16px;
+}
+.kpi-lbl { font-size: 10px; color: var(--gray-400); margin-bottom: 4px; letter-spacing: .03em; }
+.kpi-val { font-size: 24px; font-weight: 700; color: var(--white); }
+.kpi-sub { font-size: 10px; color: var(--gray-600); margin-top: 2px; }
+
+.cr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.cr-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 12px; padding: 14px;
+}
+.cr-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.cr-name { font-size: 13px; font-weight: 600; color: var(--white); }
+.cr-sub-text { font-size: 10px; color: var(--gray-400); margin-top: 2px; }
+.tier-badge { font-size: 10px; padding: 2px 9px; border-radius: 10px; font-weight: 500; }
+.sc-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.sc-row-lbl { font-size: 10px; width: 48px; flex-shrink: 0; }
+.lbl-a { color: #4ADE80; }
+.lbl-b { color: #A5B4FC; }
+.sc-row-bar { flex: 1; height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+.bar-a { height: 100%; background: #16A34A; border-radius: 2px; }
+.bar-b { height: 100%; background: #6366F1; border-radius: 2px; }
+.sc-row-num { font-size: 11px; font-weight: 600; width: 24px; text-align: right; }
+.delta-row { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06); margin-top: 6px; }
+.dr-lbl { font-size: 10px; color: var(--gray-400); }
+.dr-val { font-size: 13px; font-weight: 700; }
+.dv-pos { color: #4ADE80; }
+.dv-neg { color: #F87171; }
+.dv-neu { color: var(--gray-400); }
+.cr-quote { font-size: 10px; color: var(--gray-400); font-style: italic; margin-top: 8px; padding-left: 8px; border-left: 2px solid rgba(13,148,136,0.4); line-height: 1.4; }
+
+.onair-block { border-radius: 12px; padding: 14px 16px; margin-bottom: 8px; }
+.ob-g { background: rgba(22,163,74,0.08); border: 1px solid rgba(22,163,74,0.2); }
+.ob-a { background: rgba(217,119,6,0.08); border: 1px solid rgba(217,119,6,0.2); }
+.ob-r { background: rgba(220,38,38,0.08); border: 1px solid rgba(220,38,38,0.2); }
+.ob-title { font-size: 11px; font-weight: 600; margin-bottom: 8px; }
+.ob-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.ob-pill { font-size: 11px; padding: 4px 12px; border-radius: 20px; font-weight: 500; }
+.p-g { background: rgba(22,163,74,0.15); color: #4ADE80; border: 1px solid rgba(22,163,74,0.3); }
+.p-a { background: rgba(217,119,6,0.15); color: #FCD34D; border: 1px solid rgba(217,119,6,0.3); }
+.p-r { background: rgba(220,38,38,0.15); color: #FCA5A5; border: 1px solid rgba(220,38,38,0.3); }
+
+.insight { border-radius: 12px; padding: 14px 16px; margin-bottom: 8px; font-size: 12px; line-height: 1.7; }
+.ins-teal { background: rgba(13,148,136,0.1); border: 1px solid rgba(13,148,136,0.2); color: #A7F3D0; }
+.ins-blue { background: rgba(46,93,166,0.1); border: 1px solid rgba(46,93,166,0.2); color: #BAD0F8; }
+.ins-amber { background: rgba(217,119,6,0.1); border: 1px solid rgba(217,119,6,0.2); color: #FCD34D; }
+.ins-lbl { font-size: 10px; font-weight: 700; margin-bottom: 4px; letter-spacing: .05em; text-transform: uppercase; }
+
+.section-title { font-size: 12px; font-weight: 600; color: var(--gray-400); margin: 20px 0 10px; letter-spacing: .05em; text-transform: uppercase; }
+
+.btn-row { display: flex; gap: 10px; margin-top: 8px; }
+.btn-outline {
+  flex: 1; padding: 12px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px; color: var(--white);
+  font-size: 13px; font-weight: 500;
+  font-family: 'DM Sans', sans-serif; cursor: pointer;
+  transition: background .2s;
+}
+.btn-outline:hover { background: rgba(255,255,255,0.1); }
+.btn-primary {
+  flex: 1; padding: 12px;
+  background: linear-gradient(135deg, var(--teal), var(--blue));
+  border: none; border-radius: 10px;
+  color: var(--white); font-size: 13px; font-weight: 600;
+  font-family: 'DM Sans', sans-serif; cursor: pointer;
+  transition: opacity .2s;
+}
+.btn-primary:hover { opacity: .9; }
+
+.footnote { font-size: 11px; color: var(--gray-600); margin-top: 12px; text-align: center; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<!-- PASSWORD SCREEN -->
+<div id="pw-screen">
+  <div class="pw-bg"></div>
+  <div class="pw-card">
+    <div class="pw-logo">🔬</div>
+    <div class="pw-title">Galaxy A — AI FGI Studio</div>
+    <div class="pw-sub">AI 패널 자동 FGI 시뮬레이션<br>접근하려면 비밀번호를 입력해 주세요</div>
+    <div class="pw-label">비밀번호</div>
+    <div class="pw-input-wrap">
+      <input class="pw-input" type="password" id="pw-input" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter')checkPw()">
+    </div>
+    <button class="pw-btn" onclick="checkPw()">입장하기 →</button>
+    <div class="pw-error" id="pw-error">비밀번호가 올바르지 않습니다</div>
+    <div class="pw-footer">Samsung · Confidential · Internal Use Only</div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="tb-logo">🔬</div>
+      <div>
+        <div class="tb-title">Galaxy A — AI FGI Studio</div>
+        <div class="tb-sub">AI 패널 자동 시뮬레이션</div>
+      </div>
+    </div>
+    <span class="tb-badge">AUTO SIMULATION</span>
+  </div>
+
+  <div class="main">
+    <div class="phase-bar">
+      <div class="ph-item"><div class="ph-dot active" id="pd1">1</div><div class="ph-label">국가 선택</div></div>
+      <div class="ph-item"><div class="ph-dot idle" id="pd2">2</div><div class="ph-label">자동 FGI</div></div>
+      <div class="ph-item"><div class="ph-dot idle" id="pd3">3</div><div class="ph-label">리포트</div></div>
+    </div>
+
+    <!-- PHASE 1 -->
+    <div id="p1">
+      <div class="panel">
+        <div class="panel-title">테스트할 국가 선택</div>
+        <div class="country-grid" id="cgrid"></div>
+        <div style="font-size:11px;color:var(--gray-600);margin-top:10px;">선택한 각 국가마다 AI 페르소나가 자동으로 FGI를 진행합니다. 사람 개입 없이 자동 실행됩니다.</div>
+      </div>
+      <button class="run-btn" id="run-btn" onclick="startFGI()" disabled>국가를 선택해 주세요</button>
+    </div>
+
+    <!-- PHASE 2 -->
+    <div id="p2" style="display:none;">
+      <div class="panel">
+        <div class="prog-wrap">
+          <div class="prog-header">
+            <span class="prog-label">자동 FGI 진행 중</span>
+            <span class="prog-count" id="prog-count">0 / 0 완료</span>
+          </div>
+          <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+        </div>
+        <div class="sessions-grid" id="sgrid"></div>
+      </div>
+      <button class="run-btn" id="btn-report" onclick="showReport()" disabled>전체 리포트 보기 →</button>
+    </div>
+
+    <!-- PHASE 3 -->
+    <div id="p3" style="display:none;">
+      <div class="report-header">
+        <div>
+          <div class="rh-title">FGI 시뮬레이션 결과 리포트</div>
+          <div class="rh-sub">Galaxy A57 | A37 5G · 영상 A (전통 제작) vs 영상 B (AI 제작)</div>
+        </div>
+        <div class="rh-date" id="rdate"></div>
+      </div>
+      <div class="kpi-row" id="kpi-row"></div>
+      <div class="section-title">국가별 상세 결과</div>
+      <div class="cr-grid" id="cr-grid"></div>
+      <div class="section-title">온에어 우선순위</div>
+      <div id="onair"></div>
+      <div class="section-title">핵심 인사이트</div>
+      <div id="insights"></div>
+      <div class="footnote">본 결과는 AI 페르소나 시뮬레이션 기반 예측값입니다. 최종 온에어 결정 전 실제 패널 검증을 권장합니다.</div>
+      <div class="btn-row" style="margin-top:20px;">
+        <button class="btn-outline" onclick="resetAll()">← 처음으로</button>
+        <button class="btn-primary" onclick="alert('온에어 전략 보고서 생성 기능은 준비 중입니다.')">온에어 전략 보고서 생성 →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PW = 'GalaxyA';
+function checkPw() {
+  const v = document.getElementById('pw-input').value;
+  if(v === PW) {
+    document.getElementById('pw-screen').style.display = 'none';
+    document.getElementById('app').classList.add('show');
+  } else {
+    document.getElementById('pw-error').classList.add('show');
+    document.getElementById('pw-input').value = '';
+    document.getElementById('pw-input').focus();
+    setTimeout(() => document.getElementById('pw-error').classList.remove('show'), 2500);
+  }
+}
+
+const COUNTRIES = [
+  {id:'ID',name:'인도네시아',flag:'🇮🇩',age:'25세 여성',trait:'SNS 헤비유저 · Galaxy 사용자',tier:1,
+   scoreA:{imp:5.8,brand:6.1,pi:5.9},scoreB:{imp:5.5,brand:5.8,pi:5.6},delta:'+0.3',
+   qs:['두 영상의 첫인상이 어떠셨나요?','어느 광고가 더 공유하고 싶으셨나요?','AI 제작이라는 걸 알고 나서 느낌이 어떻게 바뀌었나요?'],
+   ans:['영상 A는 강아지 나와서 너무 귀여웠어요! 바로 친구한테 공유하고 싶었어요. 영상 B는 오프닝이 멋졌는데 좀 차갑달까요?','영상 A요! 에너지가 넘쳐서요. B는 스펙 설명은 좋은데 감성이 부족해요.','AI로 만든 거요? 오히려 더 쿨한데요? 삼성이 기술력 있다는 게 느껴져요!']},
+  {id:'TH',name:'태국',flag:'🇹🇭',age:'28세 남성',trait:'유튜브 헤비유저 · MZ세대',tier:1,
+   scoreA:{imp:5.6,brand:5.8,pi:5.7},scoreB:{imp:5.3,brand:5.5,pi:5.4},delta:'+0.1',
+   qs:['두 영상 어떤 느낌이었나요?','Galaxy A 구매를 더 고려하게 만든 영상은?','AI 광고에 대해 어떻게 생각하세요?'],
+   ans:['둘 다 좋은데 A가 더 재밌어요. B는 깔끔하지만 좀 심심한 느낌?','A요. 강아지 나오는 장면에서 카메라 성능이 확 느껴졌어요.','AI든 아니든 별로 상관없어요. 결과물이 좋으면 됐죠.']},
+  {id:'AE',name:'UAE',flag:'🇦🇪',age:'32세 남성',trait:'테크 얼리어답터 · 프리미엄',tier:1,
+   scoreA:{imp:5.2,brand:5.4,pi:5.3},scoreB:{imp:5.7,brand:5.9,pi:5.8},delta:'+0.4',
+   qs:['두 영상을 보셨는데 어떤 점이 인상적이셨나요?','어느 영상이 Galaxy A 브랜드를 더 잘 표현하나요?','AI 제작 광고가 브랜드 인식에 영향을 주나요?'],
+   ans:["Video B is much more premium. The lens opening, the 7mm slim design — that's what I expect from a tech brand.",'Video B represents the brand better. It feels modern and forward-thinking. A is friendly but too casual.',"It actually increases my trust. Samsung using AI shows they're at the forefront of technology. Impressive."]},
+  {id:'BR',name:'브라질',flag:'🇧🇷',age:'24세 여성',trait:'엔터테인먼트 · 감성 중시',tier:1,
+   scoreA:{imp:6.0,brand:5.9,pi:5.8},scoreB:{imp:5.1,brand:5.0,pi:4.9},delta:'0.0',
+   qs:['두 영상 중 어느 것이 더 마음에 드셨나요?','공유하고 싶은 영상은 어느 쪽인가요?','AI 제작이라는 걸 알고 어떤 생각이 드셨나요?'],
+   ans:['O vídeo A com certeza! O cachorrinho é ADORÁVEL e a energia é incrível!','A sem dúvida! Compartilharia agora mesmo. O B é bonito mas frio demais.','AI ou não, não muda minha opinião. O que importa é a qualidade da câmera!']},
+  {id:'IN',name:'인도',flag:'🇮🇳',age:'27세 남성',trait:'가성비 중시 · 첫 Galaxy',tier:1,
+   scoreA:{imp:5.7,brand:5.8,pi:5.6},scoreB:{imp:5.2,brand:5.3,pi:5.1},delta:'-0.1',
+   qs:['두 영상을 보고 Galaxy A에 대한 인상이 어떻게 달라졌나요?','어느 영상이 제품 기능을 더 잘 전달했나요?','AI 제작 사실이 구매 결정에 영향을 주나요?'],
+   ans:['영상 A가 훨씬 친근했어요. 실제 사람이 나오고 강아지도 나오니까 공감이 갔어요.','B가 스펙은 더 명확하게 보여줬어요. 슬림 디자인이랑 야간 촬영 기능이 눈에 띄었어요.','솔직히 별 상관없어요. 가격이랑 성능이 더 중요하죠.']},
+  {id:'US',name:'미국',flag:'🇺🇸',age:'30세 여성',trait:'콘텐츠 크리에이터 · iPhone',tier:2,
+   scoreA:{imp:5.5,brand:5.3,pi:4.8},scoreB:{imp:4.8,brand:4.6,pi:4.2},delta:'-0.5',
+   qs:['두 영상에 대한 전반적인 느낌이 어떠셨나요?','Samsung으로 기기 교체를 고려하게 만드는 영상이 있었나요?','AI 광고라는 것이 브랜드 신뢰에 영향을 주나요?'],
+   ans:["Video A was cute and relatable! The dog moment was clever. Video B felt polished but kind of generic?",'A made me more curious. The dog selfie thing was fun. B was nice but didn\'t make me want to switch.',"Honestly it makes me slightly less impressed. Feels like cutting corners — like they could've hired real creators."]},
+  {id:'KR',name:'한국',flag:'🇰🇷',age:'33세 남성',trait:'테크 관여도 높음 · 삼성 유저',tier:2,
+   scoreA:{imp:5.6,brand:5.8,pi:5.5},scoreB:{imp:4.7,brand:4.5,pi:4.4},delta:'-0.7',
+   qs:['두 영상을 보셨는데 어떤 차이를 느끼셨나요?','삼성 Galaxy 브랜드에 더 잘 어울리는 영상은?','AI로 제작된 광고라는 걸 알고 나니 어떤 생각이 드셨나요?'],
+   ans:['영상 A는 자연스럽고 친근해요. B는 스펙 전달은 좋은데... 뭔가 감성이 없어요.','당연히 A죠. 실제 사람과 감성이 담겨야 삼성 브랜드답지.','솔직히 좀 성의 없어 보이는데요? 삼성 광고인데 이게 최선인가 싶기도 하고.']},
+  {id:'GB',name:'영국',flag:'🇬🇧',age:'35세 여성',trait:'브랜드 의식 높음 · 중산층',tier:2,
+   scoreA:{imp:5.4,brand:5.2,pi:4.9},scoreB:{imp:4.5,brand:4.3,pi:4.1},delta:'-0.6',
+   qs:['두 영상에 대한 첫인상을 말씀해 주세요.','어느 광고가 더 신뢰감을 주었나요?','AI 제작 광고에 대해 어떻게 생각하시나요?'],
+   ans:["Video A felt warm and genuine — the dog was charming and the young man seemed real. Video B was slick but cold.",'A was much more trustworthy. Authentic human moments build brand affinity. B felt manufactured.',"I'm a bit uncomfortable with it. It feels like cutting corners. The ad should feel as premium as the product."]},
+  {id:'DE',name:'독일',flag:'🇩🇪',age:'42세 남성',trait:'품질 중시 · 기술 회의론자',tier:3,
+   scoreA:{imp:5.1,brand:5.0,pi:4.7},scoreB:{imp:3.9,brand:3.7,pi:3.5},delta:'-1.1',
+   qs:['두 영상을 보셨는데 어떤 차이가 있었나요?','제품 품질 신뢰감은 어느 영상이 더 높게 주었나요?','AI 광고라는 것이 제품 신뢰도에 영향을 주나요?'],
+   ans:['Video A wirkt authentisch und menschlich. Video B ist technisch ok, aber es fehlt die Wärme und Glaubwürdigkeit.','Video A definitiv. Echte Menschen vermitteln mehr Vertrauen als KI-generierte Inhalte.','Das ist ein Problem. KI-Werbung fühlt sich nach Qualitätsverlust an. Wenn Samsung so spart, was ist mit dem Produkt?']},
+  {id:'JP',name:'일본',flag:'🇯🇵',age:'38세 남성',trait:'장인정신 중시 · 디테일 민감',tier:3,
+   scoreA:{imp:5.3,brand:5.5,pi:5.1},scoreB:{imp:3.8,brand:3.6,pi:3.4},delta:'-1.4',
+   qs:['二つの映像を見て、どのような印象を受けましたか？','どちらの映像がGalaxy Aをより良く表現していると感じましたか？','AI制作の広告だと知って、ブランドへの信頼感は変わりましたか？'],
+   ans:['映像Aは自然で温かみがあります。実際の人物と動物が出てきて親しみやすさを感じました。映像Bは技術的には面白いですが冷たい印象です。','映像Aの方が断然良いです。ブランドとしての誠実さが伝わってきます。','正直に言うと信頼感が下がりました。手抜きに見えてしまいます。日本の消費者は細部へのこだわりを重視します。']},
+];
+
+let selected = [], completed = 0;
+
+function initGrid() {
+  const g = document.getElementById('cgrid');
+  g.innerHTML = '';
+  COUNTRIES.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'cc'; d.id = 'cc-'+c.id;
+    d.onclick = () => toggle(c.id);
+    d.innerHTML = `<div class="cc-check"><svg width="8" height="8" viewBox="0 0 8 8"><polyline points="1,4 3,6 7,2" stroke="white" stroke-width="1.5" fill="none"/></svg></div>
+      <div class="cc-flag">${c.flag}</div><div class="cc-name">${c.name}</div>
+      <div class="cc-sub">${c.age}</div>
+      <span class="cc-tier ${c.tier===1?'t1':c.tier===2?'t2':'t3'}">${c.tier===1?'1순위':c.tier===2?'2순위':'검토'}</span>`;
+    g.appendChild(d);
+  });
+}
+
+function toggle(id) {
+  const el = document.getElementById('cc-'+id);
+  if(selected.includes(id)) { selected = selected.filter(x=>x!==id); el.classList.remove('on'); }
+  else { selected.push(id); el.classList.add('on'); }
+  const btn = document.getElementById('run-btn');
+  btn.disabled = selected.length === 0;
+  btn.textContent = selected.length > 0 ? `${selected.length}개국 자동 FGI 시작 →` : '국가를 선택해 주세요';
+}
+
+function setPhase(n) {
+  ['p1','p2','p3'].forEach((id,i) => document.getElementById(id).style.display = i+1===n?'block':'none');
+  [1,2,3].forEach(i => {
+    const d = document.getElementById('pd'+i);
+    d.className = 'ph-dot '+(i<n?'done':i===n?'active':'idle');
+    d.textContent = i<n?'✓':i;
+  });
+}
+
+async function startFGI() {
+  setPhase(2);
+  completed = 0;
+  const sg = document.getElementById('sgrid'); sg.innerHTML = '';
+  const sel = COUNTRIES.filter(c => selected.includes(c.id));
+  sel.forEach(c => {
+    const d = document.createElement('div'); d.className = 'sc'; d.id = 'sc-'+c.id;
+    d.innerHTML = `<div class="sc-head"><div><div class="sc-name">${c.flag} ${c.name}</div><div class="sc-age">${c.age} · ${c.trait}</div></div><span class="sc-status st-wait" id="st-${c.id}">대기 중</span></div>
+    <div class="sc-body"><div class="chat-mini" id="cm-${c.id}"></div><div class="sc-scores" id="ss-${c.id}" style="display:none;">
+      <div class="score-chip"><div class="sc-slbl">영상A 임팩트</div><div class="sc-sval" id="sa-${c.id}">—</div></div>
+      <div class="score-chip"><div class="sc-slbl">영상B 임팩트</div><div class="sc-sval" id="sb-${c.id}">—</div></div>
+      <div class="score-chip"><div class="sc-slbl">AI 공개 델타</div><div class="sc-sval" id="sd-${c.id}">—</div></div>
+    </div></div>`;
+    sg.appendChild(d);
+  });
+  for(const c of sel) await runSession(c);
+}
+
+async function runSession(c) {
+  const st = document.getElementById('st-'+c.id);
+  const cm = document.getElementById('cm-'+c.id);
+  st.className = 'sc-status st-run'; st.textContent = '진행 중';
+  for(let i=0; i<c.qs.length; i++) {
+    await delay(400);
+    addMsg(cm,'q','사회자',c.qs[i]);
+    addTyping(cm);
+    await delay(900+Math.random()*600);
+    removeTyping(cm);
+    addMsg(cm,'a',c.name,c.ans[i]);
+  }
+  await delay(400);
+  st.className = 'sc-status st-done'; st.textContent = '완료';
+  document.getElementById('ss-'+c.id).style.display = 'grid';
+  document.getElementById('sa-'+c.id).textContent = c.scoreA.imp;
+  document.getElementById('sb-'+c.id).textContent = c.scoreB.imp;
+  const dEl = document.getElementById('sd-'+c.id);
+  dEl.textContent = c.delta;
+  dEl.style.color = c.delta.startsWith('+')?'#4ADE80':c.delta==='0.0'?'#94A3B8':'#F87171';
+  completed++;
+  document.getElementById('prog-count').textContent = `${completed} / ${selected.length} 완료`;
+  document.getElementById('prog-fill').style.width = Math.round(completed/selected.length*100)+'%';
+  if(completed===selected.length) { await delay(500); document.getElementById('btn-report').disabled = false; }
+}
+
+function addMsg(el,type,sender,text) {
+  const w=document.createElement('div');
+  const s=document.createElement('div'); s.className='cm-sender'; s.textContent=sender;
+  const m=document.createElement('div'); m.className='cm '+(type==='q'?'cm-q':'cm-a');
+  m.textContent=text.length>75?text.slice(0,75)+'...':text;
+  w.appendChild(s); w.appendChild(m); el.appendChild(w); el.scrollTop=el.scrollHeight;
+}
+function addTyping(el) {
+  const d=document.createElement('div'); d.className='typing-dots'; d.id='td-'+el.id;
+  d.innerHTML='<span></span><span></span><span></span>'; el.appendChild(d); el.scrollTop=el.scrollHeight;
+}
+function removeTyping(el) { const t=document.getElementById('td-'+el.id); if(t)t.remove(); }
+function delay(ms) { return new Promise(r=>setTimeout(r,ms)); }
+
+function showReport() {
+  setPhase(3);
+  document.getElementById('rdate').textContent = new Date().toLocaleDateString('ko-KR');
+  const sel = COUNTRIES.filter(c=>selected.includes(c.id));
+  const avgA = (sel.reduce((s,c)=>s+c.scoreA.imp+c.scoreA.brand+c.scoreA.pi,0)/(sel.length*3)).toFixed(1);
+  const avgB = (sel.reduce((s,c)=>s+c.scoreB.imp+c.scoreB.brand+c.scoreB.pi,0)/(sel.length*3)).toFixed(1);
+  const worst = sel.reduce((a,b)=>parseFloat(a.delta)<parseFloat(b.delta)?a:b);
+  document.getElementById('kpi-row').innerHTML = `
+    <div class="kpi"><div class="kpi-lbl">참여 국가</div><div class="kpi-val">${sel.length}<span style="font-size:14px;color:#475569">개국</span></div><div class="kpi-sub">AI 페르소나 자동 FGI</div></div>
+    <div class="kpi"><div class="kpi-lbl">영상 A 평균</div><div class="kpi-val" style="color:#4ADE80">${avgA}<span style="font-size:14px;color:#475569">/7</span></div><div class="kpi-sub">전통 제작</div></div>
+    <div class="kpi"><div class="kpi-lbl">영상 B 평균</div><div class="kpi-val" style="color:#A5B4FC">${avgB}<span style="font-size:14px;color:#475569">/7</span></div><div class="kpi-sub">AI 제작</div></div>
+    <div class="kpi"><div class="kpi-lbl">거부감 최고</div><div class="kpi-val" style="color:#F87171">${worst.delta}</div><div class="kpi-sub">${worst.flag} ${worst.name}</div></div>`;
+  const cg = document.getElementById('cr-grid'); cg.innerHTML = '';
+  sel.forEach(c => {
+    const tc = c.tier===1?'t1':c.tier===2?'t2':'t3';
+    const tl = c.tier===1?'1순위 온에어':c.tier===2?'2순위 검증':'집행 보류';
+    const dc = c.delta.startsWith('+')?'dv-pos':c.delta==='0.0'?'dv-neu':'dv-neg';
+    const q = c.ans[2].length>60?c.ans[2].slice(0,60)+'...':c.ans[2];
+    cg.innerHTML += `<div class="cr-card">
+      <div class="cr-top"><div><div class="cr-name">${c.flag} ${c.name}</div><div class="cr-sub-text">${c.age} · ${c.trait}</div></div><span class="tier-badge ${tc}">${tl}</span></div>
+      <div class="sc-row"><span class="sc-row-lbl lbl-a">영상 A</span><div class="sc-row-bar"><div class="bar-a" style="width:${Math.round(c.scoreA.imp/7*100)}%"></div></div><span class="sc-row-num" style="color:#4ADE80">${c.scoreA.imp}</span></div>
+      <div class="sc-row"><span class="sc-row-lbl lbl-b">영상 B</span><div class="sc-row-bar"><div class="bar-b" style="width:${Math.round(c.scoreB.imp/7*100)}%"></div></div><span class="sc-row-num" style="color:#A5B4FC">${c.scoreB.imp}</span></div>
+      <div class="delta-row"><span class="dr-lbl">AI 공개 후 태도 변화</span><span class="dr-val ${dc}">${c.delta}</span></div>
+      <div class="cr-quote">"${q}"</div></div>`;
+  });
+  const g1=sel.filter(c=>c.tier===1),g2=sel.filter(c=>c.tier===2),g3=sel.filter(c=>c.tier===3);
+  let oh='';
+  if(g1.length) oh+=`<div class="onair-block ob-g"><div class="ob-title" style="color:#4ADE80">1순위 — 즉시 온에어 권장</div><div class="ob-pills">${g1.map(c=>`<span class="ob-pill p-g">${c.flag} ${c.name}</span>`).join('')}</div></div>`;
+  if(g2.length) oh+=`<div class="onair-block ob-a"><div class="ob-title" style="color:#FCD34D">2순위 — 실제 패널 검증 후 집행</div><div class="ob-pills">${g2.map(c=>`<span class="ob-pill p-a">${c.flag} ${c.name}</span>`).join('')}</div></div>`;
+  if(g3.length) oh+=`<div class="onair-block ob-r"><div class="ob-title" style="color:#FCA5A5">보류 — AI 영상 집행 리스크 높음</div><div class="ob-pills">${g3.map(c=>`<span class="ob-pill p-r">${c.flag} ${c.name}</span>`).join('')}</div></div>`;
+  document.getElementById('onair').innerHTML = oh;
+  let ins = `<div class="insight ins-teal"><div class="ins-lbl">영상 A 전 국가 우세</div>실제 인물과 골든리트리버가 등장하는 라이프스타일 톤이 감성 공감도에서 전 국가 압도적 우세. 브라질·인도네시아·태국에서 공유 의향 특히 높음.</div>`;
+  if(selected.includes('AE')) ins+=`<div class="insight ins-blue"><div class="ins-lbl">UAE 유일하게 영상 B 역전</div>테크·프리미엄 이미지를 중시하는 UAE는 영상 B를 "더 혁신적이고 브랜드답다"고 평가. AI 공개 후 호감 +0.4 상승. 중동 시장 우선 집행 권장.</div>`;
+  if(selected.includes('JP')) ins+=`<div class="insight ins-amber"><div class="ins-lbl">일본 거부감 최고 -1.4</div>"手抜き(대충 만든 것)" 표현 등장. AI 공개 후 브랜드 신뢰도 급락. 일본은 영상 B 온에어 전면 보류 권장.</div>`;
+  document.getElementById('insights').innerHTML = ins;
+}
+
+function resetAll() {
+  selected=[]; completed=0;
+  initGrid();
+  document.getElementById('run-btn').disabled=true;
+  document.getElementById('run-btn').textContent='국가를 선택해 주세요';
+  document.getElementById('btn-report').disabled=true;
+  setPhase(1);
+}
+
+initGrid();
+</script>
+</body>
+</html>
